@@ -12,7 +12,7 @@ KZONLINE_API DECLARE_LOG_CATEGORY_EXTERN(LogKzOnline, Log, All);
 
 /** What went wrong with a session request, or with the connection while in a session. */
 UENUM(BlueprintType)
-enum class EKzOnlineError : uint8
+enum class EKzOnlineErrorType : uint8
 {
 	None,
 
@@ -56,16 +56,16 @@ struct FKzOnlineError
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly, Category = "KzOnline")
-	EKzOnlineError Type = EKzOnlineError::None;
+	EKzOnlineErrorType Type = EKzOnlineErrorType::None;
 
 	/** For the log, not for the player: it comes from the subsystem or the engine, in English. */
 	UPROPERTY(BlueprintReadOnly, Category = "KzOnline")
 	FString Message;
 
 	FKzOnlineError() = default;
-	FKzOnlineError(EKzOnlineError InType, const FString& InMessage) : Type(InType), Message(InMessage) {}
+	FKzOnlineError(EKzOnlineErrorType InType, const FString& InMessage) : Type(InType), Message(InMessage) {}
 
-	bool IsError() const { return Type != EKzOnlineError::None; }
+	bool IsError() const { return Type != EKzOnlineErrorType::None; }
 };
 
 /** Who can join a session besides those invited. */

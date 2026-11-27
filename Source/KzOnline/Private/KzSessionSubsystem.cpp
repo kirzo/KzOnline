@@ -64,11 +64,11 @@ bool UKzSessionSubsystem::BeginOperation(EOperation NewOperation, FKzSessionCall
 	FKzOnlineError Error;
 	if (Operation != EOperation::None)
 	{
-		Error = FKzOnlineError(EKzOnlineError::Busy, TEXT("Another session request is still running."));
+		Error = FKzOnlineError(EKzOnlineErrorType::Busy, TEXT("Another session request is still running."));
 	}
 	else if (!GetSessions())
 	{
-		Error = FKzOnlineError(EKzOnlineError::NoOnlineService, TEXT("No online subsystem with sessions is loaded."));
+		Error = FKzOnlineError(EKzOnlineErrorType::NoOnlineService, TEXT("No online subsystem with sessions is loaded."));
 	}
 
 	if (Error.IsError())
@@ -154,7 +154,7 @@ void UKzSessionSubsystem::HostSession(const FKzHostSettings& Settings, FKzSessio
 
 	if (Settings.Map.IsNull())
 	{
-		FinishOperation(EOperation::Host, FKzOnlineError(EKzOnlineError::HostFailed, TEXT("No map to host.")));
+		FinishOperation(EOperation::Host, FKzOnlineError(EKzOnlineErrorType::HostFailed, TEXT("No map to host.")));
 		return;
 	}
 
@@ -195,7 +195,7 @@ void UKzSessionSubsystem::CreatePendingSession()
 	if (!Sessions->CreateSession(GetLocalUserNum(), NAME_GameSession, Settings))
 	{
 		Sessions->ClearOnCreateSessionCompleteDelegate_Handle(CreateHandle);
-		FinishOperation(EOperation::Host, FKzOnlineError(EKzOnlineError::HostFailed, TEXT("The online subsystem would not create the session.")));
+		FinishOperation(EOperation::Host, FKzOnlineError(EKzOnlineErrorType::HostFailed, TEXT("The online subsystem would not create the session.")));
 	}
 }
 
@@ -214,7 +214,7 @@ void UKzSessionSubsystem::HandleCreateComplete(FName SessionName, bool bWasSucce
 
 	if (!bWasSuccessful)
 	{
-		FinishOperation(EOperation::Host, FKzOnlineError(EKzOnlineError::HostFailed, TEXT("The online subsystem failed to create the session.")));
+		FinishOperation(EOperation::Host, FKzOnlineError(EKzOnlineErrorType::HostFailed, TEXT("The online subsystem failed to create the session.")));
 		return;
 	}
 
@@ -245,7 +245,7 @@ void UKzSessionSubsystem::FindSessions(bool bLAN, FKzSessionCallback OnDone)
 	if (!Sessions->FindSessions(GetLocalUserNum(), Search.ToSharedRef()))
 	{
 		Sessions->ClearOnFindSessionsCompleteDelegate_Handle(FindHandle);
-		FinishOperation(EOperation::Find, FKzOnlineError(EKzOnlineError::SearchFailed, TEXT("The online subsystem would not start the search.")));
+		FinishOperation(EOperation::Find, FKzOnlineError(EKzOnlineErrorType::SearchFailed, TEXT("The online subsystem would not start the search.")));
 	}
 }
 
@@ -273,7 +273,7 @@ void UKzSessionSubsystem::HandleFindComplete(bool bWasSuccessful)
 		Result.Native = Found;
 	}
 
-	FinishOperation(EOperation::Find, bWasSuccessful ? FKzOnlineError() : FKzOnlineError(EKzOnlineError::SearchFailed, TEXT("The search failed.")));
+	FinishOperation(EOperation::Find, bWasSuccessful ? FKzOnlineError() : FKzOnlineError(EKzOnlineErrorType::SearchFailed, TEXT("The search failed.")));
 }
 
 void UKzSessionSubsystem::JoinSession(const FKzSessionResult& Session, FKzSessionCallback OnDone)
@@ -285,7 +285,7 @@ void UKzSessionSubsystem::JoinSession(const FKzSessionResult& Session, FKzSessio
 
 	if (!Session.Native.IsValid())
 	{
-		FinishOperation(EOperation::Join, FKzOnlineError(EKzOnlineError::SessionNotFound, TEXT("That is not a session a search found.")));
+		FinishOperation(EOperation::Join, FKzOnlineError(EKzOnlineErrorType::SessionNotFound, TEXT("That is not a session a search found.")));
 		return;
 	}
 
@@ -305,7 +305,7 @@ void UKzSessionSubsystem::JoinPendingSession()
 	if (!Sessions->JoinSession(GetLocalUserNum(), NAME_GameSession, PendingJoin))
 	{
 		Sessions->ClearOnJoinSessionCompleteDelegate_Handle(JoinHandle);
-		FinishOperation(EOperation::Join, FKzOnlineError(EKzOnlineError::JoinFailed, TEXT("The online subsystem would not join the session.")));
+		FinishOperation(EOperation::Join, FKzOnlineError(EKzOnlineErrorType::JoinFailed, TEXT("The online subsystem would not join the session.")));
 	}
 }
 
@@ -331,14 +331,14 @@ void UKzSessionSubsystem::HandleJoinComplete(FName SessionName, EOnJoinSessionCo
 		return;
 	}
 
-	EKzOnlineError Type = EKzOnlineError::JoinFailed;
+	EKzOnlineErrorType Type = EKzOnlineErrorType::JoinFailed;
 	if (Result == EOnJoinSessionCompleteResult::SessionIsFull)
 	{
-		Type = EKzOnlineError::SessionFull;
+		Type = EKzOnlineErrorType::SessionFull;
 	}
 	else if (Result == EOnJoinSessionCompleteResult::SessionDoesNotExist)
 	{
-		Type = EKzOnlineError::SessionNotFound;
+		Type = EKzOnlineErrorType::SessionNotFound;
 	}
 
 	const FString Message = Result == EOnJoinSessionCompleteResult::Success ? TEXT("No address for the host.") : LexToString(Result);
@@ -368,7 +368,7 @@ void UKzSessionSubsystem::LeaveSession()
 {
 	if (Operation != EOperation::None)
 	{
-		FinishOperation(Operation, FKzOnlineError(EKzOnlineError::Cancelled, TEXT("Left before the request finished.")));
+		FinishOperation(Operation, FKzOnlineError(EKzOnlineErrorType::Cancelled, TEXT("Left before the request finished.")));
 	}
 
 	DropSession();
@@ -393,20 +393,20 @@ void UKzSessionSubsystem::HandleNetworkFailure(UWorld* World, UNetDriver* NetDri
 		return;
 	}
 
-	EKzOnlineError Type = EKzOnlineError::NetworkError;
+	EKzOnlineErrorType Type = EKzOnlineErrorType::NetworkError;
 	switch (Failure)
 	{
 	case ENetworkFailure::PendingConnectionFailure:
-		Type = EKzOnlineError::ConnectionFailed;
+		Type = EKzOnlineErrorType::ConnectionFailed;
 		break;
 	case ENetworkFailure::ConnectionLost:
 	case ENetworkFailure::ConnectionTimeout:
-		Type = EKzOnlineError::ConnectionLost;
+		Type = EKzOnlineErrorType::ConnectionLost;
 		break;
 	case ENetworkFailure::FailureReceived:
 	case ENetworkFailure::OutdatedClient:
 	case ENetworkFailure::OutdatedServer:
-		Type = EKzOnlineError::Rejected;
+		Type = EKzOnlineErrorType::Rejected;
 		break;
 	default:
 		break;
@@ -425,11 +425,11 @@ void UKzSessionSubsystem::HandleTravelFailure(UWorld* World, ETravelFailure::Typ
 		return;
 	}
 
-	SetLastError(EKzOnlineError::TravelFailed, FString::Printf(TEXT("%s: %s"), ETravelFailure::ToString(Failure), *Message));
+	SetLastError(EKzOnlineErrorType::TravelFailed, FString::Printf(TEXT("%s: %s"), ETravelFailure::ToString(Failure), *Message));
 	DropSession();
 }
 
-void UKzSessionSubsystem::SetLastError(EKzOnlineError Type, const FString& Message)
+void UKzSessionSubsystem::SetLastError(EKzOnlineErrorType Type, const FString& Message)
 {
 	LastError = FKzOnlineError(Type, Message);
 	UE_LOG(LogKzOnline, Warning, TEXT("%s: %s"), *UEnum::GetValueAsString(Type), *Message);

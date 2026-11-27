@@ -111,5 +111,5 @@ private:
 	void HandleNetworkFailure(UWorld* World, UNetDriver* NetDriver, ENetworkFailure::Type Failure, const FString& Message);
 	void HandleTravelFailure(UWorld* World, ETravelFailure::Type Failure, const FString& Message);
 
-	void SetLastError(EKzOnlineError Type, const FString& Message);
+	void SetLastError(EKzOnlineErrorType Type, const FString& Message);
 };
