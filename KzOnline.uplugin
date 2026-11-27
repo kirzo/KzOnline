@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "1.0",
 	"FriendlyName": "KzOnline",
-	"Description": "Online sessions for co-op games through the Online Subsystem: host, find, join and leave over LAN, Steam or EOS, drop-in or from a lobby, with Blueprint async nodes, network errors kept for the menu, and console commands to test without one.",
+	"Description": "Online sessions through the Online Subsystem: host, find, join and leave over LAN, Steam or EOS, drop-in or from a lobby, with Blueprint async nodes, network errors kept for the menu, and console commands to test without one.",
 	"Category": "Networking",
 	"CreatedBy": "kirzo",
 	"CreatedByURL": "https://kirzo.dev",

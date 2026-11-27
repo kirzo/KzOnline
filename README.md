@@ -5,7 +5,7 @@
 <h1 align="center">KzOnline</h1>
 
 <p align="center">
-  <em>Online sessions for co-op games in Unreal Engine: host, find, join and leave over LAN, Steam or EOS, drop-in or from a lobby, from Blueprint or C++.</em>
+  <em>Online sessions for Unreal Engine: host, find, join and leave over LAN, Steam or EOS, drop-in or from a lobby, from Blueprint or C++.</em>
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 
 ## Overview
 
-KzOnline wraps the engine's Online Subsystem in one game instance subsystem, `UKzSessionSubsystem`, for listen-server co-op: one player hosts and plays, the others join.
+KzOnline wraps the engine's Online Subsystem in one game instance subsystem, `UKzSessionSubsystem`, for listen-server games: one player hosts and plays, the others join.
 
 - **Host, find, join, leave.** Blueprint async nodes (Host Session, Find Sessions, Join Session) with success and failure pins, and a C++ API with callbacks.
 - **Any backend, no code changes.** It talks to the default Online Subsystem: Null on the LAN while developing, Steam or EOS when shipping. Nothing in it is Steam-specific, so crossplay through EOS is a config change.
