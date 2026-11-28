@@ -88,7 +88,7 @@ struct FKzHostSettings
 {
 	GENERATED_BODY()
 
-	/** The map the host opens as a listen server: the game's for drop-in, a lobby's to gather first. */
+	/** The map the host opens as a listen server: the game's for drop-in, a lobby's to gather first. Empty, the map being played. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "KzOnline")
 	TSoftObjectPtr<UWorld> Map;
 

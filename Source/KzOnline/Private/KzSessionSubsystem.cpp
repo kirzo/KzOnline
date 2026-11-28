@@ -169,14 +169,22 @@ void UKzSessionSubsystem::HostSession(const FKzHostSettings& Settings, FKzSessio
 		return;
 	}
 
-	if (Settings.Map.IsNull())
+	PendingHost = Settings;
+	PendingHost.MaxPlayers = FMath::Max(Settings.MaxPlayers, 1);
+
+	// No map hosts the one being played
+	const UWorld* World = GetGameInstance()->GetWorld();
+	if (PendingHost.Map.IsNull() && World)
+	{
+		PendingHost.Map = TSoftObjectPtr<UWorld>(FSoftObjectPath(UWorld::RemovePIEPrefix(World->GetPackage()->GetName())));
+	}
+
+	if (PendingHost.Map.IsNull())
 	{
 		FinishOperation(EOperation::Host, FKzOnlineError(EKzOnlineErrorType::HostFailed, TEXT("No map to host.")));
 		return;
 	}
 
-	PendingHost = Settings;
-	PendingHost.MaxPlayers = FMath::Max(Settings.MaxPlayers, 1);
 	DestroySessionThen(&ThisClass::CreatePendingSession);
 }
 
@@ -482,8 +490,10 @@ namespace
 			if (UKzSessionSubsystem* Sessions = GetForConsole(World))
 			{
 				FKzHostSettings Settings;
-				const FString Map = Args.IsValidIndex(0) ? Args[0] : UWorld::RemovePIEPrefix(World->GetPackage()->GetName());
-				Settings.Map = TSoftObjectPtr<UWorld>(FSoftObjectPath(Map));
+				if (Args.IsValidIndex(0))
+				{
+					Settings.Map = TSoftObjectPtr<UWorld>(FSoftObjectPath(Args[0]));
+				}
 				if (Args.IsValidIndex(1))
 				{
 					Settings.MaxPlayers = FCString::Atoi(*Args[1]);

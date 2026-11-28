@@ -48,7 +48,7 @@ DefaultPlatformService=Null
 
 ## Quick Start
 
-**Host.** Call **Host Session** with a map and the number of players, the host included. The map opens as a listen server.
+**Host.** Call **Host Session** with a map and the number of players, the host included. The map opens as a listen server; with no map, the one being played does.
 
 **Join.** Call **Find Sessions**, list the results, and call **Join Session** with the one the player picks. It travels to the host. **Get Session Texts** gives each result's host name, players (`1/4`) and ping (`12 ms`) as texts. The players and ping formats are in **Project Settings → Plugins → KzOnline → Sessions**, and the ping comes out empty when the online subsystem could not measure it.
 
