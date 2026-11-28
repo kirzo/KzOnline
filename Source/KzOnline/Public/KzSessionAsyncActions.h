@@ -7,9 +7,9 @@
 #include "KzSessionSubsystem.h"
 #include "KzSessionAsyncActions.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FKzSessionSucceeded);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FKzSessionFailed, const FKzOnlineError&, Error);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FKzSessionsFound, const TArray<FKzSessionResult>&, Sessions);
+// An async node takes its data pins from its first delegate only, so success and failure share one signature: Error is None on success
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FKzSessionDone, const FKzOnlineError&, Error);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FKzSessionsFound, const TArray<FKzSessionResult>&, Sessions, const FKzOnlineError&, Error);
 
 /** Host Session and Join Session. Both succeed as the travel starts, to the map or to the host; a failure on the way comes back as Get Last Error in the menu. */
 UCLASS()
@@ -27,10 +27,10 @@ public:
 	static UKzAsyncAction_Session* JoinSession(UObject* WorldContextObject, const FKzSessionResult& Session);
 
 	UPROPERTY(BlueprintAssignable)
-	FKzSessionSucceeded OnSuccess;
+	FKzSessionDone OnSuccess;
 
 	UPROPERTY(BlueprintAssignable)
-	FKzSessionFailed OnFailure;
+	FKzSessionDone OnFailure;
 
 	virtual void Activate() override;
 
@@ -57,8 +57,9 @@ public:
 	UPROPERTY(BlueprintAssignable)
 	FKzSessionsFound OnSuccess;
 
+	/** Sessions is empty. */
 	UPROPERTY(BlueprintAssignable)
-	FKzSessionFailed OnFailure;
+	FKzSessionsFound OnFailure;
 
 	virtual void Activate() override;
 

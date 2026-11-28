@@ -47,7 +47,7 @@ void UKzAsyncAction_Session::Finish(const FKzOnlineError& Error)
 	}
 	else
 	{
-		OnSuccess.Broadcast();
+		OnSuccess.Broadcast(Error);
 	}
 
 	SetReadyToDestroy();
@@ -67,7 +67,7 @@ void UKzAsyncAction_FindSessions::Activate()
 	UKzSessionSubsystem* Sessions = Subsystem.Get();
 	if (!Sessions)
 	{
-		OnFailure.Broadcast(FKzOnlineError(EKzOnlineErrorType::NoOnlineService, TEXT("No game instance to run the search in.")));
+		OnFailure.Broadcast(TArray<FKzSessionResult>(), FKzOnlineError(EKzOnlineErrorType::NoOnlineService, TEXT("No game instance to run the search in.")));
 		SetReadyToDestroy();
 		return;
 	}
@@ -83,11 +83,11 @@ void UKzAsyncAction_FindSessions::Activate()
 
 		if (Error.IsError())
 		{
-			This->OnFailure.Broadcast(Error);
+			This->OnFailure.Broadcast(TArray<FKzSessionResult>(), Error);
 		}
 		else
 		{
-			This->OnSuccess.Broadcast(Searcher->GetSearchResults());
+			This->OnSuccess.Broadcast(Searcher->GetSearchResults(), Error);
 		}
 
 		This->SetReadyToDestroy();
