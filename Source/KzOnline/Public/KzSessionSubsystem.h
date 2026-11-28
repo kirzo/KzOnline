@@ -63,6 +63,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "KzOnline")
 	void ClearLastError() { LastError = FKzOnlineError(); }
 
+	/** What to tell the player about Error, from the KzOnline project settings. Empty for no error, or for one the settings leave out. */
+	UFUNCTION(BlueprintPure, Category = "KzOnline", meta = (DisplayName = "Get Online Error Text"))
+	static FText GetErrorText(const FKzOnlineError& Error);
+
 private:
 	enum class EOperation : uint8
 	{

@@ -13,6 +13,7 @@ public class KzOnline : ModuleRules
 			{
 				"Core",
 				"CoreUObject",
+				"DeveloperSettings",
 				"Engine",
 				"NetCore",
 				"OnlineSubsystem"

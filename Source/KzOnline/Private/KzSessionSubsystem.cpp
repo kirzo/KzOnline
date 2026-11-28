@@ -1,6 +1,7 @@
 // Copyright 2026 kirzo
 
 #include "KzSessionSubsystem.h"
+#include "KzOnlineSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -18,6 +19,12 @@ UKzSessionSubsystem* UKzSessionSubsystem::Get(const UObject* WorldContextObject)
 {
 	const UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull);
 	return World ? UGameInstance::GetSubsystem<UKzSessionSubsystem>(World->GetGameInstance()) : nullptr;
+}
+
+FText UKzSessionSubsystem::GetErrorText(const FKzOnlineError& Error)
+{
+	const FText* Text = UKzOnlineSettings::Get()->ErrorTexts.Find(Error.Type);
+	return Text ? *Text : FText::GetEmpty();
 }
 
 void UKzSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)

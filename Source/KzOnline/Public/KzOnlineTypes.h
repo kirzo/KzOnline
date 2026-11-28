@@ -49,7 +49,7 @@ enum class EKzOnlineErrorType : uint8
 	TravelFailed
 };
 
-/** An error, and what the online subsystem or the engine said about it. The game words it for the player from Type. */
+/** An error, and what the online subsystem or the engine said about it. Get Online Error Text words it for the player. */
 USTRUCT(BlueprintType)
 struct FKzOnlineError
 {

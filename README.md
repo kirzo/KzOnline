@@ -26,6 +26,7 @@ KzOnline wraps the engine's Online Subsystem in one game instance subsystem, `UK
 - **Any backend, no code changes.** It talks to the default Online Subsystem: Null on the LAN while developing, Steam or EOS when shipping. Nothing in it is Steam-specific, so crossplay through EOS is a config change.
 - **Drop-in or lobby.** Host the game's map and let players join while it runs, or host a lobby map and call Start Match to take everyone to the game.
 - **Errors kept for the menu.** When the connection drops or a map fails to open, the engine sends the player back to the Game Default Map; KzOnline keeps why (`Get Last Error`) and drops the stale session.
+- **Error texts ready to show.** `Get Online Error Text` gives the player's sentence for any error, in English by default and overridable in the project settings.
 - **Console commands** to test without a menu: `kzonline.Host`, `kzonline.Find`, `kzonline.Join`, `kzonline.Leave`.
 
 ## Requirements
@@ -53,7 +54,9 @@ DefaultPlatformService=Null
 
 **Leave.** Call **Leave Session** on the KzOnline subsystem. A host ends the session for everyone.
 
-**Errors.** When the menu opens, check **Get Last Error**: its `Type` says what to tell the player, and its `Message` what the engine said. Then call **Clear Last Error**.
+**Errors.** Every failure pin gives an error, and so does **Get Last Error** when the menu opens. **Get Online Error Text** turns one into the sentence for the player; its `Message` is what the engine said, for the log. Read the last error before calling **Clear Last Error**: the getter is pure, so a use after the clear reads no error.
+
+The sentences live in **Project Settings → Plugins → KzOnline → Error Texts**, one per error type, and a project rewrites them there (`Config/DefaultKzOnline.ini`). A type left out, like `Cancelled`, gives an empty text: nothing to tell the player.
 
 **Lobby.** Host a lobby map with `bAllowJoinInProgress` off, and call **Start Match** with the game's map when everyone is ready.
 
