@@ -26,7 +26,7 @@ KzOnline wraps the engine's Online Subsystem in one game instance subsystem, `UK
 - **Any backend, no code changes.** It talks to the default Online Subsystem: Null on the LAN while developing, Steam or EOS when shipping. Nothing in it is Steam-specific, so crossplay through EOS is a config change.
 - **Drop-in or lobby.** Host the game's map and let players join while it runs, or host a lobby map and call Start Match to take everyone to the game.
 - **Errors kept for the menu.** When the connection drops or a map fails to open, the engine sends the player back to the Game Default Map; KzOnline keeps why (`Get Last Error`) and drops the stale session.
-- **Error texts ready to show.** `Get Online Error Text` gives the player's sentence for any error, in English by default and overridable in the project settings.
+- **Texts ready to show.** `Get Online Error Text` gives the player's sentence for any error, and `Get Session Texts` a found session's host, players and ping. In English by default, overridable in the project settings.
 - **Console commands** to test without a menu: `kzonline.Host`, `kzonline.Find`, `kzonline.Join`, `kzonline.Leave`.
 
 ## Requirements
@@ -50,7 +50,7 @@ DefaultPlatformService=Null
 
 **Host.** Call **Host Session** with a map and the number of players, the host included. The map opens as a listen server.
 
-**Join.** Call **Find Sessions**, list the results (host name, players, ping), and call **Join Session** with the one the player picks. It travels to the host.
+**Join.** Call **Find Sessions**, list the results, and call **Join Session** with the one the player picks. It travels to the host. **Get Session Texts** gives each result's host name, players (`1/4`) and ping (`12 ms`) as texts. The players and ping formats are in **Project Settings → Plugins → KzOnline → Sessions**, and the ping comes out empty when the online subsystem could not measure it.
 
 **Leave.** Call **Leave Session** on the KzOnline subsystem. A host ends the session for everyone.
 

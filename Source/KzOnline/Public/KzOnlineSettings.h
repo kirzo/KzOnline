@@ -24,4 +24,12 @@ public:
 	/** What the player reads for each error, through Get Online Error Text. A type left out, like Cancelled, has nothing to say. */
 	UPROPERTY(Config, EditAnywhere, Category = "Errors")
 	TMap<EKzOnlineErrorType, FText> ErrorTexts;
+
+	/** A found session's players, through Get Session Texts: {Players} and {MaxPlayers}, the host included. */
+	UPROPERTY(Config, EditAnywhere, Category = "Sessions")
+	FText PlayersFormat;
+
+	/** A found session's ping, through Get Session Texts: {Ping}, in milliseconds. */
+	UPROPERTY(Config, EditAnywhere, Category = "Sessions")
+	FText PingFormat;
 };

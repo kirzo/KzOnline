@@ -27,6 +27,16 @@ FText UKzSessionSubsystem::GetErrorText(const FKzOnlineError& Error)
 	return Text ? *Text : FText::GetEmpty();
 }
 
+void UKzSessionSubsystem::GetSessionTexts(const FKzSessionResult& Session, FText& HostName, FText& Players, FText& Ping)
+{
+	const UKzOnlineSettings* Settings = UKzOnlineSettings::Get();
+	HostName = FText::FromString(Session.HostName);
+	Players = FText::FormatNamed(Settings->PlayersFormat, TEXT("Players"), Session.Players, TEXT("MaxPlayers"), Session.MaxPlayers);
+
+	// A result nobody pinged keeps the subsystem's placeholder
+	Ping = Session.PingMs >= MAX_QUERY_PING ? FText::GetEmpty() : FText::FormatNamed(Settings->PingFormat, TEXT("Ping"), Session.PingMs);
+}
+
 void UKzSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);

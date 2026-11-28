@@ -67,6 +67,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "KzOnline", meta = (DisplayName = "Get Online Error Text"))
 	static FText GetErrorText(const FKzOnlineError& Error);
 
+	/** A found session as the player reads it, with the formats of the KzOnline project settings. Ping is empty when the subsystem could not measure it, as with Steam lobbies at times. */
+	UFUNCTION(BlueprintPure, Category = "KzOnline")
+	static void GetSessionTexts(const FKzSessionResult& Session, FText& HostName, FText& Players, FText& Ping);
+
 private:
 	enum class EOperation : uint8
 	{

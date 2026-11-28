@@ -21,6 +21,9 @@ UKzOnlineSettings::UKzOnlineSettings()
 		{ EKzOnlineErrorType::NetworkError, LOCTEXT("Error_NetworkError", "Network error") },
 		{ EKzOnlineErrorType::TravelFailed, LOCTEXT("Error_TravelFailed", "Could not load the map") }
 	};
+
+	PlayersFormat = LOCTEXT("PlayersFormat", "{Players}/{MaxPlayers}");
+	PingFormat = LOCTEXT("PingFormat", "{Ping} ms");
 }
 
 #undef LOCTEXT_NAMESPACE
