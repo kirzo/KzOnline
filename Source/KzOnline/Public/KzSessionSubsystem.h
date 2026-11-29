@@ -14,6 +14,8 @@ class UNetDriver;
 /** Called once a session request is done, with no error if it went well. */
 using FKzSessionCallback = TFunction<void(const FKzOnlineError& Error)>;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FKzOnlineErrorEvent, const FKzOnlineError&, Error);
+
 /**
  * Hosts, finds, joins and leaves the game's session through the default Online Subsystem, whichever the project's DefaultEngine.ini
  * sets: Null on the LAN, Steam, or EOS. The host plays where it listens. One request at a time; Blueprints run them with the async
@@ -23,6 +25,9 @@ using FKzSessionCallback = TFunction<void(const FKzOnlineError& Error)>;
  *
  * When the connection fails or a map does not open, the engine takes the player back to the Game Default Map, the menu. This keeps why,
  * for the menu to say (Get Last Error), and drops the session.
+ *
+ * An invite accepted from the platform's overlay, or a friend's game joined from its friend list, joins that session at once, whatever
+ * the player was doing: a request still running gives way.
  */
 UCLASS()
 class KZONLINE_API UKzSessionSubsystem : public UGameInstanceSubsystem
@@ -71,6 +76,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "KzOnline")
 	static void GetSessionTexts(const FKzSessionResult& Session, FText& HostName, FText& Players, FText& Ping);
 
+	/** Opens the platform's overlay to invite friends to the session. False when there is no session, or the platform has no such overlay, as Null. */
+	UFUNCTION(BlueprintCallable, Category = "KzOnline")
+	bool ShowInviteUI();
+
+	/** Joining from an invite or the friend list failed before travelling, so the player is still where they were. A failure once travelling comes back as Get Last Error in the menu, as with Join Session. */
+	UPROPERTY(BlueprintAssignable, Category = "KzOnline")
+	FKzOnlineErrorEvent OnInviteJoinFailed;
+
 private:
 	enum class EOperation : uint8
 	{
@@ -93,6 +106,7 @@ private:
 	FDelegateHandle CreateHandle;
 	FDelegateHandle FindHandle;
 	FDelegateHandle JoinHandle;
+	FDelegateHandle InviteHandle;
 
 	IOnlineSessionPtr GetSessions() const;
 	bool UseLAN(bool bRequested) const;
@@ -116,6 +130,7 @@ private:
 	void HandleCreateComplete(FName SessionName, bool bWasSuccessful);
 	void HandleFindComplete(bool bWasSuccessful);
 	void HandleJoinComplete(FName SessionName, EOnJoinSessionCompleteResult::Type Result);
+	void HandleInviteAccepted(const bool bWasSuccessful, const int32 ControllerId, FUniqueNetIdPtr UserId, const FOnlineSessionSearchResult& InviteResult);
 	void HandleNetworkFailure(UWorld* World, UNetDriver* NetDriver, ENetworkFailure::Type Failure, const FString& Message);
 	void HandleTravelFailure(UWorld* World, ETravelFailure::Type Failure, const FString& Message);
 

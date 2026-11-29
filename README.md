@@ -27,6 +27,7 @@ KzOnline wraps the engine's Online Subsystem in one game instance subsystem, `UK
 - **Drop-in or lobby.** Host the game's map and let players join while it runs, or host a lobby map and call Start Match to take everyone to the game.
 - **Errors kept for the menu.** When the connection drops or a map fails to open, the engine sends the player back to the Game Default Map; KzOnline keeps why (`Get Last Error`) and drops the stale session.
 - **Texts ready to show.** `Get Online Error Text` gives the player's sentence for any error, and `Get Session Texts` a found session's host, players and ping. In English by default, overridable in the project settings.
+- **Invites and the friend list.** An invite accepted in the platform's overlay, or a friend's game joined from its friend list, joins that session, even when it launched the game. **Show Invite UI** opens the overlay to invite friends.
 - **Console commands** to test without a menu: `kzonline.Host`, `kzonline.Find`, `kzonline.Join`, `kzonline.Leave`.
 
 ## Requirements
@@ -46,6 +47,30 @@ DefaultPlatformService=Null
 
 3. Set the project's **Game Default Map** to your main menu: it is where players go back when they leave or lose the connection.
 
+### Steam
+
+Enable the **OnlineSubsystemSteam** and **SteamSockets** plugins in the project, and in `Config/DefaultEngine.ini`:
+
+```ini
+[OnlineSubsystem]
+DefaultPlatformService=Steam
+
+[OnlineSubsystemSteam]
+bEnabled=true
+SteamDevAppId=480
+bAllowP2PPacketRelay=true
+
+[/Script/Engine.GameEngine]
+!NetDriverDefinitions=ClearArray
++NetDriverDefinitions=(DefName="GameNetDriver",DriverClassName="/Script/SteamSockets.SteamSocketsNetDriver",DriverClassNameFallback="/Script/OnlineSubsystemUtils.IpNetDriver")
++NetDriverDefinitions=(DefName="BeaconNetDriver",DriverClassName="/Script/OnlineSubsystemUtils.IpNetDriver",DriverClassNameFallback="/Script/OnlineSubsystemUtils.IpNetDriver")
++NetDriverDefinitions=(DefName="DemoNetDriver",DriverClassName="/Script/Engine.DemoNetDriver",DriverClassNameFallback="/Script/Engine.DemoNetDriver")
+```
+
+- **480** is Spacewar, Valve's test app, until the game has its own AppID. Many projects share it, so KzOnline tags its sessions with the build and searches for its own only.
+- **SteamSockets** connects players through Steam's relays, with no ports to open. Without Steam it falls back to the IP driver.
+- **Steam only runs outside the editor**: in a packaged game or with `-game`, with the Steam client open. In the editor, and with `-nosteam`, the engine falls back to Null, so LAN testing keeps working.
+
 ## Quick Start
 
 **Host.** Call **Host Session** with a map and the number of players, the host included. The map opens as a listen server; with no map, the one being played does.
@@ -57,6 +82,8 @@ DefaultPlatformService=Null
 **Errors.** Every failure pin gives an error, and so does **Get Last Error** when the menu opens. **Get Online Error Text** turns one into the sentence for the player; its `Message` is what the engine said, for the log. Read the last error before calling **Clear Last Error**: the getter is pure, so a use after the clear reads no error.
 
 The sentences live in **Project Settings → Plugins → KzOnline → Error Texts**, one per error type, and a project rewrites them there (`Config/DefaultKzOnline.ini`). A type left out, like `Cancelled`, gives an empty text: nothing to tell the player.
+
+**Invites.** **Show Invite UI** opens the platform's overlay to invite friends, and returns false where there is none, as with Null, or with no session. Accepting an invite, or joining a friend from the friend list, joins at once and cancels a request still running. If that join fails before travelling, the player stays where they were and **On Invite Join Failed** fires with the error, for the game to show it; once travelling, a failure comes back as **Get Last Error**.
 
 **Lobby.** Host a lobby map with `bAllowJoinInProgress` off, and call **Start Match** with the game's map when everyone is ready.
 
@@ -71,6 +98,8 @@ kzonline.Find                  // lists the sessions, numbered
 kzonline.Join 0
 kzonline.Leave
 ```
+
+With Steam, two machines with two Steam accounts: one account cannot join itself. To test the LAN path on one machine with Steam configured, add `-nosteam` to both instances.
 
 ## License
 

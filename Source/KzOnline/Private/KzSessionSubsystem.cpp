@@ -8,12 +8,30 @@
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "Interfaces/OnlineExternalUIInterface.h"
 #include "Kismet/GameplayStatics.h"
 #include "Online/OnlineSessionNames.h"
 #include "OnlineSubsystem.h"
 #include "OnlineSubsystemNames.h"
 #include "OnlineSubsystemUtils.h"
 #include "UObject/Package.h"
+
+namespace
+{
+	/** Sessions carry the build they are from, and a search asks for its own: with an AppID many games share, as Steam's 480 while developing, theirs would fill the results before ours. */
+	const FName BuildKey(TEXT("KZONLINEBUILD"));
+
+	FKzSessionResult MakeSessionResult(const FOnlineSessionSearchResult& Found)
+	{
+		FKzSessionResult Result;
+		Result.HostName = Found.Session.OwningUserName;
+		Result.MaxPlayers = Found.Session.SessionSettings.NumPublicConnections;
+		Result.Players = Result.MaxPlayers - Found.Session.NumOpenPublicConnections;
+		Result.PingMs = Found.PingInMs;
+		Result.Native = Found;
+		return Result;
+	}
+}
 
 UKzSessionSubsystem* UKzSessionSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -43,6 +61,12 @@ void UKzSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	GEngine->OnNetworkFailure().AddUObject(this, &ThisClass::HandleNetworkFailure);
 	GEngine->OnTravelFailure().AddUObject(this, &ThisClass::HandleTravelFailure);
+
+	// Bound from the start: an invite that launched the game waits for a listener before it fires
+	if (IOnlineSessionPtr Sessions = GetSessions())
+	{
+		InviteHandle = Sessions->AddOnSessionUserInviteAcceptedDelegate_Handle(FOnSessionUserInviteAcceptedDelegate::CreateUObject(this, &ThisClass::HandleInviteAccepted));
+	}
 }
 
 void UKzSessionSubsystem::Deinitialize()
@@ -51,6 +75,11 @@ void UKzSessionSubsystem::Deinitialize()
 	{
 		GEngine->OnNetworkFailure().RemoveAll(this);
 		GEngine->OnTravelFailure().RemoveAll(this);
+	}
+
+	if (IOnlineSessionPtr Sessions = GetSessions())
+	{
+		Sessions->ClearOnSessionUserInviteAcceptedDelegate_Handle(InviteHandle);
 	}
 
 	Super::Deinitialize();
@@ -214,6 +243,7 @@ void UKzSessionSubsystem::CreatePendingSession()
 	Settings.bUseLobbiesIfAvailable = !bLAN;
 
 	Settings.Set(SETTING_MAPNAME, PendingHost.Map.GetLongPackageName(), EOnlineDataAdvertisementType::ViaOnlineService);
+	Settings.Set(BuildKey, GetBuildUniqueId(), EOnlineDataAdvertisementType::ViaOnlineService);
 
 	IOnlineSessionPtr Sessions = GetSessions();
 	CreateHandle = Sessions->AddOnCreateSessionCompleteDelegate_Handle(FOnCreateSessionCompleteDelegate::CreateUObject(this, &ThisClass::HandleCreateComplete));
@@ -261,8 +291,9 @@ void UKzSessionSubsystem::FindSessions(bool bLAN, FKzSessionCallback OnDone)
 	Search->MaxSearchResults = 100;
 	if (!Search->bIsLanQuery)
 	{
-		// Sessions are hosted as lobbies online
+		// Sessions are hosted as lobbies online, and the platform filters by build before it picks which to return
 		Search->QuerySettings.Set(SEARCH_LOBBIES, true, EOnlineComparisonOp::Equals);
+		Search->QuerySettings.Set(BuildKey, GetBuildUniqueId(), EOnlineComparisonOp::Equals);
 	}
 
 	IOnlineSessionPtr Sessions = GetSessions();
@@ -285,17 +316,10 @@ void UKzSessionSubsystem::HandleFindComplete(bool bWasSuccessful)
 	SearchResults.Reset();
 	for (const FOnlineSessionSearchResult& Found : Search->SearchResults)
 	{
-		if (!Found.IsValid())
+		if (Found.IsValid())
 		{
-			continue;
+			SearchResults.Add(MakeSessionResult(Found));
 		}
-
-		FKzSessionResult& Result = SearchResults.AddDefaulted_GetRef();
-		Result.HostName = Found.Session.OwningUserName;
-		Result.MaxPlayers = Found.Session.SessionSettings.NumPublicConnections;
-		Result.Players = Result.MaxPlayers - Found.Session.NumOpenPublicConnections;
-		Result.PingMs = Found.PingInMs;
-		Result.Native = Found;
 	}
 
 	FinishOperation(EOperation::Find, bWasSuccessful ? FKzOnlineError() : FKzOnlineError(EKzOnlineErrorType::SearchFailed, TEXT("The search failed.")));
@@ -368,6 +392,40 @@ void UKzSessionSubsystem::HandleJoinComplete(FName SessionName, EOnJoinSessionCo
 
 	const FString Message = Result == EOnJoinSessionCompleteResult::Success ? TEXT("No address for the host.") : LexToString(Result);
 	FinishOperation(EOperation::Join, FKzOnlineError(Type, Message));
+}
+
+void UKzSessionSubsystem::HandleInviteAccepted(const bool bWasSuccessful, const int32 ControllerId, FUniqueNetIdPtr UserId, const FOnlineSessionSearchResult& InviteResult)
+{
+	if (!bWasSuccessful || !InviteResult.IsValid())
+	{
+		const FKzOnlineError Error(EKzOnlineErrorType::JoinFailed, TEXT("The online subsystem could not find the invite's session."));
+		UE_LOG(LogKzOnline, Warning, TEXT("%s"), *Error.Message);
+		OnInviteJoinFailed.Broadcast(Error);
+		return;
+	}
+
+	// The player chose to go: a request still running gives way
+	if (Operation != EOperation::None)
+	{
+		FinishOperation(Operation, FKzOnlineError(EKzOnlineErrorType::Cancelled, TEXT("An invite was accepted.")));
+	}
+
+	// Cancelled means the player left, or accepted another invite, before it went through: nothing to tell
+	JoinSession(MakeSessionResult(InviteResult), [this](const FKzOnlineError& Error)
+	{
+		if (Error.IsError() && Error.Type != EKzOnlineErrorType::Cancelled)
+		{
+			OnInviteJoinFailed.Broadcast(Error);
+		}
+	});
+}
+
+bool UKzSessionSubsystem::ShowInviteUI()
+{
+	const IOnlineSubsystem* OnlineSubsystem = Online::GetSubsystem(GetGameInstance()->GetWorld());
+	const IOnlineExternalUIPtr ExternalUI = OnlineSubsystem ? OnlineSubsystem->GetExternalUIInterface() : nullptr;
+	const IOnlineSessionPtr Sessions = GetSessions();
+	return ExternalUI && Sessions && Sessions->GetNamedSession(NAME_GameSession) && ExternalUI->ShowInviteUI(GetLocalUserNum(), NAME_GameSession);
 }
 
 void UKzSessionSubsystem::StartMatch(TSoftObjectPtr<UWorld> Map)
