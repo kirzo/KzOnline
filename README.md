@@ -28,6 +28,7 @@ KzOnline wraps the engine's Online Subsystem in one game instance subsystem, `UK
 - **Errors kept for the menu.** When the connection drops or a map fails to open, the engine sends the player back to the Game Default Map; KzOnline keeps why (`Get Last Error`) and drops the stale session.
 - **Texts ready to show.** `Get Online Error Text` gives the player's sentence for any error, and `Get Session Texts` a found session's host, players and ping. In English by default, overridable in the project settings.
 - **Invites and the friend list.** An invite accepted in the platform's overlay, or a friend's game joined from its friend list, joins that session, even when it launched the game. **Show Invite UI** opens the overlay to invite friends.
+- **Remote players that move evenly on the host.** `FKzRemoteMovePlayback`, for the game's Character Movement Component to host: see [Remote players on the server](#remote-players-on-the-server).
 - **Console commands** to test without a menu: `kzonline.Host`, `kzonline.Find`, `kzonline.Join`, `kzonline.Leave`.
 
 ## Requirements
@@ -86,6 +87,51 @@ The sentences live in **Project Settings → Plugins → KzOnline → Error Text
 **Invites.** **Show Invite UI** opens the platform's overlay to invite friends, and returns false where there is none, as with Null, or with no session. Accepting an invite, or joining a friend from the friend list, joins at once and cancels a request still running. If that join fails before travelling, the player stays where they were and **On Invite Join Failed** fires with the error, for the game to show it; once travelling, a failure comes back as **Get Last Error**.
 
 **Lobby.** Host a lobby map with `bAllowJoinInProgress` off, and call **Start Match** with the game's map when everyone is ready.
+
+## Remote players on the server
+
+On a server, the engine moves the character of a player on another machine only as that player's moves arrive: two in a frame and none in the next with any jitter. A host sees its capsule go by fits, and so does anything that goes by the capsule. The engine smooths the mesh, not the capsule, and poses the mesh once per move, which is not enough for an animation that works in world space.
+
+`FKzRemoteMovePlayback` keeps a little of those moves ahead and plays the player's time back evenly: each move is made when that time reaches it, and in between the capsule is led on to where the next one says the player had the character. On a host it also has the mesh posed once a frame. It costs **Buffer Time** of latency, 0.05 s by default.
+
+The engine only lets moves be held back, and the pose kept off them, from inside a Character Movement Component, so the game's own has to host it. Nothing else in KzOnline needs one.
+
+```cpp
+UPROPERTY(EditDefaultsOnly, Category = "Character Movement (Networking)")
+FKzRemoteMovePlayback RemoteMoves;
+```
+
+```cpp
+UMyCharacterMovementComponent::UMyCharacterMovementComponent(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	FKzRemoteMovePlayback::SetUp(*this);
+}
+
+void UMyCharacterMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	RemoteMoves.Tick(*this, DeltaTime, [this](const FCharacterNetworkMoveDataContainer& Moves) { Super::ServerMove_HandleMoveData(Moves); });
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+}
+
+void UMyCharacterMovementComponent::ServerMove_HandleMoveData(const FCharacterNetworkMoveDataContainer& MoveDataContainer)
+{
+	if (!RemoteMoves.KeepMoves(*this, MoveDataContainer))
+	{
+		Super::ServerMove_HandleMoveData(MoveDataContainer);
+	}
+}
+
+void UMyCharacterMovementComponent::TickCharacterPose(float DeltaTime)
+{
+	if (FKzRemoteMovePlayback::PosesByMoves(*this))
+	{
+		Super::TickCharacterPose(DeltaTime);
+	}
+}
+```
+
+Leading the capsule between moves needs a server that goes by where the player says the character is: `bServerAcceptClientAuthoritativePosition` and `bIgnoreClientMovementErrorChecksAndCorrection` on the component. Without them it only spaces the moves out, whole.
 
 ## Testing
 
