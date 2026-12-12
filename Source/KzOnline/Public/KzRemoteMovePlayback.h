@@ -7,7 +7,6 @@
 #include "KzRemoteMovePlayback.generated.h"
 
 class UCharacterMovementComponent;
-class UPrimitiveComponent;
 
 /**
  * What a server does with the character of a player on another machine, whose moves come by fits with any jitter, two in a frame
@@ -60,7 +59,7 @@ private:
 		FCharacterNetworkMoveData OldMove;
 
 		/** What the newest move is based on, kept apart: it may be gone by the time the move is made. */
-		TWeakObjectPtr<UPrimitiveComponent> Base;
+		TWeakObjectPtr<UObject> Base;
 
 		bool bHadBase = false;
 		bool bHasPendingMove = false;

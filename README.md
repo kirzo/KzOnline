@@ -33,7 +33,7 @@ KzOnline wraps the engine's Online Subsystem in one game instance subsystem, `UK
 
 ## Requirements
 
-- Unreal Engine 5.7.
+- Unreal Engine 5.9. The `5.7` branch keeps the version for 5.7.
 - The OnlineSubsystem and OnlineSubsystemUtils plugins, which KzOnline enables.
 
 ## Installation

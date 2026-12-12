@@ -75,19 +75,19 @@ bool FKzRemoteMovePlayback::KeepMoves(const UCharacterMovementComponent& Movemen
 	// The bases as weak pointers, or none: the container the moves come in keeps whatever the last ones left in it
 	FBufferedMoves& Buffered = BufferedMoves.AddDefaulted_GetRef();
 	Buffered.NewMove = *NewMove;
-	Buffered.Base = NewMove->MovementBase;
-	Buffered.bHadBase = NewMove->MovementBase != nullptr;
-	Buffered.NewMove.MovementBase = nullptr;
+	Buffered.Base = NewMove->MovementBasePhysicsObjectOwner;
+	Buffered.bHadBase = NewMove->MovementBasePhysicsObjectOwner != nullptr;
+	Buffered.NewMove.MovementBasePhysicsObjectOwner = nullptr;
 	if (MoveDataContainer.bHasPendingMove && MoveDataContainer.GetPendingMoveData())
 	{
 		Buffered.PendingMove = *MoveDataContainer.GetPendingMoveData();
-		Buffered.PendingMove.MovementBase = nullptr;
+		Buffered.PendingMove.MovementBasePhysicsObjectOwner = nullptr;
 		Buffered.bHasPendingMove = true;
 	}
 	if (MoveDataContainer.bHasOldMove && MoveDataContainer.GetOldMoveData())
 	{
 		Buffered.OldMove = *MoveDataContainer.GetOldMoveData();
-		Buffered.OldMove.MovementBase = nullptr;
+		Buffered.OldMove.MovementBasePhysicsObjectOwner = nullptr;
 		Buffered.bHasOldMove = true;
 	}
 	Buffered.bIsDualHybridRootMotionMove = MoveDataContainer.bIsDualHybridRootMotionMove;
@@ -157,7 +157,7 @@ void FKzRemoteMovePlayback::Play(UCharacterMovementComponent& Movement, float De
 		{
 			FCharacterNetworkMoveDataContainer Container;
 			*Container.GetNewMoveData() = Moves.NewMove;
-			Container.GetNewMoveData()->MovementBase = Moves.Base.Get();
+			Container.GetNewMoveData()->MovementBasePhysicsObjectOwner = Moves.Base.Get();
 			if (Moves.bHasPendingMove)
 			{
 				*Container.GetPendingMoveData() = Moves.PendingMove;
@@ -189,9 +189,9 @@ void FKzRemoteMovePlayback::Play(UCharacterMovementComponent& Movement, float De
 
 	// As the engine reads it: from what it stands on if that moves, from the world if not
 	const FBufferedMoves& Next = BufferedMoves[0];
-	const UPrimitiveComponent* Base = Next.Base.Get();
+	const FMovementBaseInterfaceData Base = MovementBaseUtility::GetMovementBaseDataFromPhysicsOwner(Next.Base.Get());
 	FVector To = FRepMovement::RebaseOntoLocalOrigin(Next.NewMove.Location, &Movement);
-	if ((Next.bHadBase && !Base) || (MovementBaseUtility::UseRelativeLocation(Base) && !MovementBaseUtility::TransformLocationToWorld(Base, Next.NewMove.MovementBaseBoneName, Next.NewMove.Location, To)))
+	if ((Next.bHadBase && !Next.Base.IsValid()) || (MovementBaseUtility::UseRelativeLocation(&Base) && !MovementBaseUtility::TransformLocationToWorld(&Base, Next.NewMove.MovementBaseBoneName, Next.NewMove.Location, To)))
 	{
 		return;
 	}
