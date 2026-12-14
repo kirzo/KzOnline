@@ -9,12 +9,27 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Unreal%20Engine-5.x-blue?logo=unrealengine" alt="Unreal Engine 5.x" />
+  <img src="https://img.shields.io/badge/Unreal%20Engine-5.7-blue?logo=unrealengine" alt="Unreal Engine 5.7" />
   <img src="https://img.shields.io/badge/language-C%2B%2B20-00599C?logo=c%2B%2B" alt="C++20" />
   <img src="https://img.shields.io/badge/Blueprint-ready-orange" alt="Blueprint ready" />
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License" />
   <img src="https://img.shields.io/github/stars/kirzo/KzOnline?style=social" alt="GitHub stars" />
 </p>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+  - [Steam](#steam)
+- [Quick Start](#quick-start)
+- [Remote players on the server](#remote-players-on-the-server)
+- [Testing](#testing)
+- [Repository Layout](#repository-layout)
+- [License](#license)
+- [Author](#author)
 
 ---
 
@@ -31,10 +46,14 @@ KzOnline wraps the engine's Online Subsystem in one game instance subsystem, `UK
 - **Remote players that move evenly on the host.** `FKzRemoteMovePlayback`, for the game's Character Movement Component to host: see [Remote players on the server](#remote-players-on-the-server).
 - **Console commands** to test without a menu: `kzonline.Host`, `kzonline.Find`, `kzonline.Join`, `kzonline.Leave`.
 
+---
+
 ## Requirements
 
-- Unreal Engine 5.7.
-- The OnlineSubsystem and OnlineSubsystemUtils plugins, which KzOnline enables.
+- **Unreal Engine 5.7** with a C++-enabled project. The `main` branch is for 5.9.
+- The **OnlineSubsystem** and **OnlineSubsystemUtils** plugins, which KzOnline enables.
+
+---
 
 ## Installation
 
@@ -72,6 +91,8 @@ bAllowP2PPacketRelay=true
 - **SteamSockets** connects players through Steam's relays, with no ports to open. Without Steam it falls back to the IP driver.
 - **Steam only runs outside the editor**: in a packaged game or with `-game`, with the Steam client open. In the editor, and with `-nosteam`, the engine falls back to Null, so LAN testing keeps working.
 
+---
+
 ## Quick Start
 
 **Host.** Call **Host Session** with a map and the number of players, the host included. The map opens as a listen server; with no map, the one being played does.
@@ -87,6 +108,8 @@ The sentences live in **Project Settings → Plugins → KzOnline → Error Text
 **Invites.** **Show Invite UI** opens the platform's overlay to invite friends, and returns false where there is none, as with Null, or with no session. Accepting an invite, or joining a friend from the friend list, joins at once and cancels a request still running. If that join fails before travelling, the player stays where they were and **On Invite Join Failed** fires with the error, for the game to show it; once travelling, a failure comes back as **Get Last Error**.
 
 **Lobby.** Host a lobby map with `bAllowJoinInProgress` off, and call **Start Match** with the game's map when everyone is ready.
+
+---
 
 ## Remote players on the server
 
@@ -133,6 +156,8 @@ void UMyCharacterMovementComponent::TickCharacterPose(float DeltaTime)
 
 Leading the capsule between moves needs a server that goes by where the player says the character is: `bServerAcceptClientAuthoritativePosition` and `bIgnoreClientMovementErrorChecksAndCorrection` on the component. Without them it only spaces the moves out, whole.
 
+---
+
 ## Testing
 
 With Null, two standalone instances on the same machine find each other on the LAN:
@@ -147,6 +172,41 @@ kzonline.Leave
 
 With Steam, two machines with two Steam accounts: one account cannot join itself. To test the LAN path on one machine with Steam configured, add `-nosteam` to both instances.
 
+---
+
+## Repository Layout
+
+```
+KzOnline/
+├── Resources/Icon128.png
+├── Source/KzOnline/
+│   ├── Public/
+│   │   ├── KzSessionSubsystem.h     # host, find, join, leave, invites, last error
+│   │   ├── KzSessionAsyncActions.h  # Host / Find / Join Session Blueprint nodes
+│   │   ├── KzOnlineSettings.h       # Project Settings → Plugins → KzOnline
+│   │   ├── KzOnlineTypes.h          # errors, host settings, session results
+│   │   └── KzRemoteMovePlayback.h   # even playback of remote players' moves on a host
+│   └── Private/
+├── KzOnline.uplugin
+├── LICENSE                        # MIT
+└── README.md
+```
+
+---
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+KzOnline is released under the **MIT License**. See [LICENSE](LICENSE) for the full text.
+
+You are free to use it in commercial and non-commercial projects.
+
+---
+
+## Author
+
+Built and maintained by **[Kirzo](https://kirzo.dev/)**.
+
+- 🌐 Website: [kirzo.dev](https://kirzo.dev/)
+- 🐙 GitHub: [@kirzo](https://github.com/kirzo)
+
+If KzOnline helps your project, consider giving the repository a ⭐. It really helps visibility.
